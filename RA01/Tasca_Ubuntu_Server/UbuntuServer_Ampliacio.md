@@ -195,3 +195,6 @@ Per realitzar aquesta activitat vaig haver de recuperar coneixements del curs an
 Considero que hauria de repassar especialment les configuracions de xarxa i els serveis del sistema per entendre millor el seu funcionament.
  
 L'única incidència que vaig tenir va ser activar incorrectament l'opció "Proceed with Unattended Installation", fet que em va obligar a repetir la instal·lació. Aquest error em va servir per entendre millor el procés i la importància de revisar les opcions abans de començar.
+---
+
+**S'ha utilitzat la IA s'ha extret tota la informacio del word i en el lloc de les fotos m'ha posat la ruta exacta de cada captura**
