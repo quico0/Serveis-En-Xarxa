@@ -500,13 +500,7 @@ dig @192.168.2.X -x 192.168.2.Y
 <a id="bloc-4"></a>
  
 ## Bloc 4. Zona secundària i transferències
- 
-| Apartat | Què es fa | Captures | Estat |
-|---|---|---|---|
-| [4.1 Secundari de `waytoit.test`](#41-secundari-de-waytoittest) | Descarregar la zona del primari | 31–36 | ⏳ |
-| [4.2 Autoritzar el secundari del company](#42-autoritzar-el-secundari-del-company) | Transferència de `serveis04.test` | 37–41 | ⏳ |
-| [4.3 Resum del bloc](#43-resum-del-bloc-4) | Resultat i conclusió | — | ⏳ |
- 
+
 ### 4.1 Secundari de `waytoit.test`
  
 `/etc/bind/named.conf.local`:
