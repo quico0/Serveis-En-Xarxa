@@ -1,55 +1,21 @@
 # AA3 · Servidor Linux DNS amb BIND9 — Guia de treball i memòria
 
-> **MP 0227 · Serveis de xarxa · 2n SMX (grup A) · RA2**
-
-Aquesta guia és la base de treball de la pràctica. Cada bloc comença amb la seva **taula de continguts**, porta les ordres amb les dades ja substituïdes i inclou les **captures** de cada pas (numerades de manera correlativa) i un resum final amb el resultat observat i la conclusió.
-
-## Dades assignades
-
-| Marcador | Valor | Estat |
-|---|---|---|
-| `XX` | `04` → domini `serveis04.test` | ✅ Confirmat |
-| `C` | `2` (2n A) → xarxa `192.168.2.0/24` | ✅ Confirmat |
-| `nsl` | Nom curt del servidor (`nsl.serveis04.test`) | ✅ Segons el document |
-| `gw` / `client` / `server` | Noms dels registres de la zona directa | ✅ Segons el document |
-| Gateway | `192.168.2.254` | ✅ Segons el document |
-| Reenviador absolut | `8.8.8.8` | ✅ Segons el document |
-| Zona secundària | `waytoit.test` | ✅ Segons el document |
-| Reenviador condicional | `escolapia.cat` → `81.88.57.102` | ✅ Segons el document |
-| Xarxa de les VM | Adaptador pont (mateix adaptador físic al servidor i al client) | ✅ Decidit |
-| `X` | Darrer octet de la IP del servidor | ⏳ Pendent |
-| `Y` | Darrer octet de la IP del client | ⏳ Pendent |
-| `INTERFICIE_REAL` | Nom de la interfície a Ubuntu (`ip -br link`) | ⏳ Pendent |
-| `IP_SECUNDARI_AUTORITZAT` / `IP_SECUNDARI` | IP del servidor secundari del company | ⏳ Pendent |
-| `IP_DEL_SERVIDOR_PRIMARI` | IP del servidor mestre de `waytoit.test` | ⏳ Pendent |
-| Tipus de client | Linux (Zorin OS) o Windows 11 | ⏳ Pendent |
-
-> [!IMPORTANT]
-> Les adreces amb `X`, `Y` i els marcadors en majúscules **no s'han de copiar literalment**: se substitueixen pels valors reals quan es coneguin.
-
 ## Índex general
 
-| Bloc | Contingut | Captures |
-|---|---|---|
-| [1. Preparar Ubuntu Server](#bloc-1) | Nom, interfícies i IP estàtica | 1–7 |
 
-| [2. Instal·lar i protegir BIND9](#bloc-2) | Servei, recursió restringida, reenviador absolut i DNS propi | 8–16 |
+- [1. Preparar Ubuntu Server](#bloc-1) | Nom, interfícies i IP estàtica 
 
-| [3. Zones directa i inversa](#bloc-3) | Declaració, registres i validació | 17–30 |
+- [2. Instal·lar i protegir BIND9](#bloc-2)  Servei, recursió restringida, reenviador absolut i DNS propi 
 
-| [4. Zona secundària i transferències](#bloc-4) | `waytoit.test` i transferència de la zona pròpia | 31–41 |
+- [3. Zones directa i inversa](#bloc-3)  Declaració, registres i validació 
 
-| [5. Reenviador condicional](#bloc-5) | Consultes de `escolapia.cat` | 42–45 |
+- [4. Zona secundària i transferències](#bloc-4)  `waytoit.test` i transferència de la zona pròpia 
 
-| [6. Client i proves](#bloc-6) | Configuració DNS i resolució des del client | 46–55 |
+- [5. Reenviador condicional](#bloc-5)  Consultes de `escolapia.cat` 
 
-| [7. Validació i diagnosi d'errors](#bloc-7) | Eines, símptomes i incidències | 56–59 |
+- [6. Client i proves](#bloc-6)  Configuració DNS i resolució des del client 
 
-| [8. Memòria, evidències i lliurament](#bloc-8) | Llista de comprovació del lliurament | — |
-
-| [9. Rúbrica d'avaluació](#bloc-9) | Criteris i puntuació | — |
-
-| [Fonts i declaració d'ús d'IA](#fonts) | Fonts consultades i ús d'IA | — |
+- [Declaració d'ús d'IA](#declaració-dús-dia) Fonts consultades i ús d'IA 
 
 ---
 
@@ -535,7 +501,7 @@ sudo rndc refresh waytoit.test
 ![Sortida de rndc refresh waytoit.test](/RA02/UD3_Serveis_de_Nom_DNS/AA3_Servidor_Linux_DNS_BIND/media/33.png)
  
 ```bash
-sudo journalctl -u bind9 -n 50 --no-pager
+sudo journalctl -u named -n 50 --no-pager
 ```
  
 **Captura 34.** Registres de BIND amb la transferència de `waytoit.test`.
@@ -596,33 +562,15 @@ dig @IP_SECUNDARI 2.168.192.in-addr.arpa SOA
 dig @192.168.2.X serveis04.test SOA
 ```
  
-**Captura 41.** `SOA` al primari per comparar-ne el serial amb el del secundari (captures 38 i 41).
+**Captura 41.** `SOA` al primari per comparar-ne el serial amb el del secundari 
  
 ![Sortida de dig serveis04.test SOA al servidor primari per comparar el serial amb el secundari](/RA02/UD3_Serveis_de_Nom_DNS/AA3_Servidor_Linux_DNS_BIND/media/41.png)
- 
-### 4.3 Resum del bloc 4
- 
-| Zona | Primari | Secundari | Serial primari | Serial secundari |
-|---|---|---|---|---|
-| `waytoit.test` | `IP_DEL_SERVIDOR_PRIMARI` | Servidor propi (`192.168.2.X`) | ⏳ | ⏳ |
-| `serveis04.test` | Servidor propi (`192.168.2.X`) | `IP_SECUNDARI_AUTORITZAT` | ⏳ | ⏳ |
- 
-| Element | Contingut |
-|---|---|
-| Resultat observat | ⏳ |
-| Conclusió | ⏳ |
  
 ---
  
 <a id="bloc-5"></a>
  
 ## Bloc 5. Reenviador condicional
- 
-| Apartat | Què es fa | Captures | Estat |
-|---|---|---|---|
-| [5.1 Declarar la zona de reenviament](#51-declarar-la-zona-de-reenviament) | `type forward` | 42–43 | ⏳ |
-| [5.2 Comprovar-ho](#52-comprovar-ho) | `dig` i `nslookup` | 44–45 | ⏳ |
-| [5.3 Resum del bloc](#53-resum-del-bloc-5) | Resultat i conclusió | — | ⏳ |
  
 ### 5.1 Declarar la zona de reenviament
  
@@ -658,38 +606,13 @@ dig @192.168.2.X escolapia.cat NS
 **Captura 44.** Consulta `dig` de `escolapia.cat`.
  
 ![Sortida de dig escolapia.cat NS consultat al servidor DNS propi](/RA02/UD3_Serveis_de_Nom_DNS/AA3_Servidor_Linux_DNS_BIND/media/44.png)
- 
-```text
-nslookup
-> server 192.168.2.X
-> set type=NS
-> escolapia.cat
-> exit
-```
- 
-**Captura 45.** Consulta equivalent amb `nslookup`.
- 
-![Sessió de nslookup amb server 192.168.2.X consultant els NS de escolapia.cat](/RA02/UD3_Serveis_de_Nom_DNS/AA3_Servidor_Linux_DNS_BIND/media/45.png)
- 
-### 5.3 Resum del bloc 5
- 
-| Element | Contingut |
-|---|---|
-| Resultat observat | ⏳ |
-| Conclusió | ⏳ |
- 
+
 ---
  
 <a id="bloc-6"></a>
  
 ## Bloc 6. Client i proves
- 
-| Apartat | Què es fa | Captures | Estat |
-|---|---|---|---|
-| [6.1 Configuració del client](#61-configuracio-del-client) | IP, gateway i DNS | 46–50 | ⏳ |
-| [6.2 Proves de resolució](#62-proves-de-resolucio) | Cinc comprovacions | 51–55 | ⏳ |
-| [6.3 Resum del bloc](#63-resum-del-bloc-6) | Resultat i conclusió | — | ⏳ |
- 
+
 ### 6.1 Configuració del client
  
 | Paràmetre | Valor |
@@ -768,182 +691,6 @@ dig @192.168.2.X google.com A
 **Captura 53.** Resolució d'un domini extern des del client (reenviador absolut).
  
 ![Sortida de dig google.com A des del client resolt pel servidor DNS del laboratori](/RA02/UD3_Serveis_de_Nom_DNS/AA3_Servidor_Linux_DNS_BIND/media/53.png)
- 
-```bash
-dig @192.168.2.X escolapia.cat NS
-```
- 
-**Captura 54.** Resolució de `escolapia.cat` des del client (reenviador condicional).
- 
-![Sortida de dig escolapia.cat NS des del client resolt pel servidor DNS del laboratori](/RA02/UD3_Serveis_de_Nom_DNS/AA3_Servidor_Linux_DNS_BIND/media/54.png)
- 
-```text
-nslookup
-> server 192.168.2.X
-> nsl.serveis04.test
-> exit
-```
- 
-**Captura 55.** Consulta amb `nslookup` des del client.
- 
-![Sessió de nslookup al client amb server 192.168.2.X consultant nsl.serveis04.test](/RA02/UD3_Serveis_de_Nom_DNS/AA3_Servidor_Linux_DNS_BIND/media/55.png)
- 
-> [!NOTE]
-> Un error de `ping` no és necessàriament un error DNS: ICMP pot estar filtrat encara que la resolució funcioni.
- 
-### 6.3 Resum del bloc 6
- 
-| Element | Contingut |
-|---|---|
-| Resultat observat | ⏳ |
-| Conclusió | ⏳ |
- 
----
- 
-<a id="bloc-7"></a>
- 
-## Bloc 7. Validació i diagnosi d'errors
- 
-| Apartat | Què es fa | Captures | Estat |
-|---|---|---|---|
-| [7.1 Ordres de diagnosi](#71-ordres-de-diagnosi) | Estat i registres final | 56–57 | ⏳ |
-| [7.2 Símptomes i causes](#72-simptomes-i-causes) | Taula de consulta | — | — |
-| [7.3 Incidències trobades](#73-incidencies-trobades) | Registre propi | 58–59 | ⏳ |
- 
-### 7.1 Ordres de diagnosi
- 
-```bash
-sudo journalctl -u bind9 -n 50 --no-pager
-```
- 
-**Captura 56.** Registres finals de BIND, sense errors.
- 
-![Registres finals de journalctl de bind9 sense errors](/RA02/UD3_Serveis_de_Nom_DNS/AA3_Servidor_Linux_DNS_BIND/media/56.png)
- 
-```bash
-sudo systemctl status bind9
-```
- 
-**Captura 57.** Estat final del servei amb totes les zones carregades.
- 
-![Estat final del servei bind9 actiu amb totes les zones carregades](/RA02/UD3_Serveis_de_Nom_DNS/AA3_Servidor_Linux_DNS_BIND/media/57.png)
- 
-### 7.2 Símptomes i causes
- 
-| Símptoma | Què cal revisar |
-|---|---|
-| `SERVFAIL` en consulta externa | Connectivitat, IP del reenviador, `forward only;`, registres del servei |
-| `NXDOMAIN` per a un nom propi | Nom consultat, fitxer de zona, declaració i registre |
-| `REFUSED` | ACL, `allow-query`, `allow-recursion` i servidor consultat |
-| Zona inversa sense resposta | Declaració `in-addr.arpa`, octets invertits i `PTR` |
-| Error a `named-checkzone` | Nom de zona, punt final dels FQDN, parèntesis del `SOA`, serial |
-| Zona secundària no es descarrega | IP del primari, `allow-transfer`, port DNS, registres als dos servidors |
-| El secundari té dades antigues | Serial no incrementat o actualització pendent |
-| El client no resol noms propis | DNS del client, connectivitat i ACL |
- 
-### 7.3 Incidències trobades
- 
-Documenta cada error real que et surti: captura de l'error, causa i captura de la solució. Si en tens més d'una, continua la numeració (`60.png`, `61.png`, …).
- 
-| Incidència | Causa | Solució |
-|---|---|---|
-| ⏳ | ⏳ | ⏳ |
- 
-**Captura 58.** Incidència 1: error observat.
- 
-![Error observat a la incidència 1](/RA02/UD3_Serveis_de_Nom_DNS/AA3_Servidor_Linux_DNS_BIND/media/58.png)
- 
-**Captura 59.** Incidència 1: comprovació un cop resolta.
- 
-![Comprovació de la incidència 1 un cop resolta](/RA02/UD3_Serveis_de_Nom_DNS/AA3_Servidor_Linux_DNS_BIND/media/59.png)
- 
----
- 
-<a id="bloc-8"></a>
- 
-## Bloc 8. Memòria, evidències i lliurament
- 
-| Apartat | Què es fa | Estat |
-|---|---|---|
-| [8.1 Llista de comprovació](#81-llista-de-comprovacio) | Evidències necessàries | ⏳ |
-| [8.2 Dades del lliurament](#82-dades-del-lliurament) | Format i plataforma | ⏳ |
- 
-### 8.1 Llista de comprovació
- 
-- [ ] `hostname`, `hostname -f` i configuració de xarxa del servidor (captures 1–7).
-- [ ] BIND instal·lat, `named.conf.options` i reenviador absolut (captures 8–13).
-- [ ] DNS del servidor apuntant a la seva pròpia IP (captures 14–16).
-- [ ] Zones directa i inversa, validacions i consultes (captures 17–30).
-- [ ] `waytoit.test` com a secundària i transferència de la zona pròpia (captures 31–41).
-- [ ] Reenviador condicional de `escolapia.cat` (captures 42–45).
-- [ ] Configuració DNS del client i resolució des del client (captures 46–55).
-- [ ] Diagnosi i incidències (captures 56–59).
-- [ ] Fonts consultades i declaració d'ús d'IA.
- 
-Per a cada prova: comandes, resultat observat i conclusió breu. Les captures han de ser pròpies; no presentis exemples com a evidències teves.
- 
-### 8.2 Dades del lliurament
- 
-| Element | Valor |
-|---|---|
-| Format | ⏳ _(segons el docent)_ |
-| Nom del fitxer | ⏳ |
-| Plataforma | ⏳ |
- 
----
- 
-<a id="bloc-9"></a>
- 
-## Bloc 9. Rúbrica d'avaluació
- 
-| Apartat | Què es fa |
-|---|---|
-| [9.1 Criteris i puntuació](#91-criteris-i-puntuacio) | Resum dels criteris sobre 10 punts |
-| [9.2 Autoavaluació](#92-autoavaluacio) | Marcar l'estat abans de lliurar |
- 
-### 9.1 Criteris i puntuació
- 
-| # | Criteri | Punts |
-|---|---|---|
-| 1 | Preparació del servidor i configuració de xarxa | 1 |
-| 2 | BIND9, reenviament absolut i seguretat | 1 |
-| 3 | Zona primària directa | 1,25 |
-| 4 | Zona inversa i registres PTR | 1 |
-| 5 | Zona secundària i transferències | 1,25 |
-| 6 | Reenviador condicional per a `escolapia.cat` | 0,75 |
-| 7 | Configuració del client i proves de resolució | 1 |
-| 8 | Validació, diagnosi i resolució d'incidències | 1 |
-| 9 | Memòria, evidències i lliurament | 1,25 |
-| 10 | Fonts i declaració d'ús d'IA | 0,5 |
-| | **Total** | **10** |
- 
-### 9.2 Autoavaluació
- 
-| # | Fet | Comentari |
-|---|---|---|
-| 1–10 | ⏳ | ⏳ |
- 
----
- 
-<a id="fonts"></a>
- 
-## Fonts i declaració d'ús d'IA
- 
-| Apartat | Què es fa |
-|---|---|
-| [Material docent](#material-docent) | Origen de l'activitat |
-| [Documentació tècnica](#documentacio-tecnica) | Fonts consultades |
-| [Declaració d'ús d'IA](#declaracio-dus-dia) | Per a què s'ha utilitzat |
- 
-### Material docent
- 
-Adaptació de **UD3.AA3. Servidor Linux DNS BIND**, Carlos Alonso Martínez, versió `v20250808`, llicència CC BY-NC-ND 4.0.
- 
-### Documentació tècnica
- 
-- [Ubuntu Server — DNS](https://ubuntu.com/server/docs/how-to/networking/install-dns/)
-- [BIND 9 Administrator Reference Manual](https://bind9.readthedocs.io/en/latest/)
-- [BIND 9 — ISC](https://www.isc.org/bind/)
 
 ### Declaració d'ús d'IA
 
