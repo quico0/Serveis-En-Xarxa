@@ -695,4 +695,3 @@ dig @192.168.2.X google.com A
 ### Declaració d'ús d'IA
 
 ⏳ S'ha Utilitzat IA per fer una base en d'aquest MD nomes per les rutes de les imatges no m'ha generat cap mena de les comandes que he d'utilizar.
-
